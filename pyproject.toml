@@ -1,6 +1,7 @@
 [project]
 name = "savecheckpoint"
 version = "0.1.0"
+description = "Create and restore local game save snapshots on Windows."
 requires-python = ">=3.12"
 dependencies = ["PySide6>=6.8,<7"]
 
