@@ -1,6 +1,8 @@
 from datetime import timezone
 from pathlib import Path
+import os
 import shutil
+import subprocess
 from tempfile import TemporaryDirectory
 import unittest
 from unittest.mock import patch
@@ -50,3 +52,21 @@ class SnapshotTests(unittest.TestCase):
         for storage in (self.saves, self.saves / "history", self.saves.parent):
             with self.subTest(storage=storage), self.assertRaises(ValueError):
                 create_snapshot(self.saves, storage)
+
+    def test_hard_link_to_external_file_is_rejected(self):
+        outside = self.saves.parent / "outside.dat"
+        outside.write_bytes(b"external")
+        (self.saves / "link.dat").hardlink_to(outside)
+        with self.assertRaises(ValueError):
+            create_snapshot(self.saves, self.storage)
+        self.assertEqual(list_snapshots(self.storage), [])
+
+    @unittest.skipUnless(os.name == "nt", "Windows junctions")
+    def test_junction_in_storage_parent_is_rejected(self):
+        outside = self.saves.parent / "outside"
+        outside.mkdir()
+        link = self.saves.parent / "link"
+        subprocess.run(["cmd", "/c", "mklink", "/J", str(link), str(outside)], check=True)
+        with self.assertRaises(ValueError):
+            create_snapshot(self.saves, link / "history")
+        self.assertFalse((outside / "history").exists())
