@@ -88,6 +88,7 @@ def list_snapshots(storage: Path) -> list[Snapshot]:
     if not storage.exists():
         return []
 
+    storage = storage.resolve(strict=True)
     history = []
     for path in storage.iterdir():
         match = _SNAPSHOT_NAME.fullmatch(path.name)

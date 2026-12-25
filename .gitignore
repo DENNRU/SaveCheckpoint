@@ -7,6 +7,10 @@ __pycache__/
 .mypy_cache/
 .ruff_cache/
 .coverage
+.coverage.*
+htmlcov/
+.tox/
+.nox/
 .idea/
 .vscode/
 .env
@@ -18,3 +22,10 @@ credentials.json
 /build/
 dist/
 *.egg-info/
+*.spec
+*.exe
+*.zip
+*.log
+Thumbs.db
+Desktop.ini
+.DS_Store

@@ -31,6 +31,12 @@ class SnapshotTests(unittest.TestCase):
         self.assertEqual((first.path / "slot/game.dat").read_bytes(), b"level 1")
         self.assertEqual((second.path / "slot/game.dat").read_bytes(), b"level 2")
 
+    def test_relative_storage_returns_the_same_snapshot(self):
+        with TemporaryDirectory(dir=Path.cwd()) as folder:
+            storage = Path(folder).relative_to(Path.cwd())
+            snapshot = create_snapshot(self.saves, storage)
+            self.assertEqual(list_snapshots(storage), [snapshot])
+
     def test_partial_write_stays_out_of_history(self):
         first = create_snapshot(self.saves, self.storage)
         interrupted = self.storage / ".pending-interrupted"

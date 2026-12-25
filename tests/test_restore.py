@@ -16,7 +16,7 @@ class RestoreTests(unittest.TestCase):
     def setUp(self):
         workspace = TemporaryDirectory()
         self.addCleanup(workspace.cleanup)
-        self.root = Path(workspace.name)
+        self.root = Path(workspace.name).resolve()
         self.saves = self.root / "saves"
         self.storage = self.root / "history"
         self.saves.mkdir()
