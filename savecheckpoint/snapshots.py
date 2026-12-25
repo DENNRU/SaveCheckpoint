@@ -18,6 +18,17 @@ class Snapshot:
     created_at: datetime
 
 
+class RestoreError(RuntimeError):
+    def __init__(self, backup: Snapshot, saves: Path, cause: Exception):
+        self.backup = backup
+        super().__init__(
+            f"Restore failed: {cause}\n"
+            f"Backup: {backup.path}\n"
+            f"To recover, close the game, move any existing folder at {saves} "
+            "to a safe location, then copy the backup folder to that path."
+        )
+
+
 def _check_links(path: Path) -> None:
     try:
         info = path.lstat()
@@ -90,3 +101,38 @@ def list_snapshots(storage: Path) -> list[Snapshot]:
             continue
         history.append(Snapshot(path, created_at.replace(tzinfo=timezone.utc)))
     return sorted(history, key=lambda snapshot: snapshot.created_at, reverse=True)
+
+
+def _replace_saves(source: Path, saves: Path) -> None:
+    previous = saves.with_name(f".previous-{uuid4().hex}")
+    with TemporaryDirectory(dir=saves.parent, prefix=".restore-") as pending:
+        replacement = Path(pending) / "saves"
+        _copy_tree(source, replacement)
+        saves.rename(previous)
+        try:
+            replacement.rename(saves)
+        except OSError:
+            try:
+                previous.rename(saves)
+            except OSError as error:
+                raise OSError(f"Could not move {previous} back to {saves}: {error}") from error
+            raise
+    shutil.rmtree(previous)
+
+
+def restore_snapshot(
+    saves: Path, storage: Path, snapshot: Snapshot, *, confirmed: bool
+) -> Snapshot | None:
+    if not confirmed:
+        return None
+
+    source, root = _validate_folders(saves, storage)
+    if snapshot not in list_snapshots(root):
+        raise ValueError("Select a snapshot from this history")
+
+    backup = create_snapshot(source, root)
+    try:
+        _replace_saves(snapshot.path, source)
+    except (OSError, ValueError) as error:
+        raise RestoreError(backup, source, error) from error
+    return backup
